@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reelmatic</title>
+<style>
+/* Reelmatic — design tokens (see DESIGN.md). Components use the semantic names only. */
+@font-face{font-family:"Geist";src:url("/fonts/Geist-Variable.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url("/fonts/GeistMono-Variable.woff2") format("woff2");font-weight:100 900;font-display:swap}
+:root{
+  /* neutrals, dark, slightly cool */
+  --bg0:#09090b;   /* the stage behind the picture */
+  --bg:#0e0e11;    /* app */
+  --s1:#141418;    /* panels */
+  --s2:#1b1b20;    /* controls */
+  --s3:#24242a;    /* hover */
+  --s4:#2e2e35;    /* pressed / selected */
+  --line:rgba(255,255,255,.075);
+  --line2:rgba(255,255,255,.14);
+  --text:#ececef; --text2:#a3a3ad; --text3:#868690;
+  /* one accent for action and the playhead; one hue that only ever means "audio" */
+  --accent:#ff5c1f; --accent-hi:#ff7a47; --on-accent:#140700;
+  --audio:#6f8dff;
+  --danger:#ff5252;
+  --sans:"Geist","Avenir Next","Helvetica Neue",system-ui,sans-serif;
+  --mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --r1:6px; --r2:8px; --r3:12px;
+  --h1:28px; --h2:32px;
+  --ease:cubic-bezier(.2,.7,.2,1);
+  color-scheme:dark;          /* native checkboxes, menus and scrollbars in dark */
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.45 var(--sans);-webkit-font-smoothing:antialiased;font-feature-settings:"ss01"}
+button,select,input{font:inherit;color:inherit}
+.mono,kbd,input[type=number]{font-family:var(--mono);font-variant-numeric:tabular-nums}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+svg.i.f{fill:currentColor;stroke:none}
+
+/* buttons: one shape, three levels */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--h1);padding:0 10px;border-radius:var(--r1);border:1px solid var(--line);background:var(--s2);color:var(--text);cursor:pointer;white-space:nowrap;transition:background .12s var(--ease),border-color .12s var(--ease)}
+.btn:hover{background:var(--s3);border-color:var(--line2)}
+.btn:active{background:var(--s4)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--text2)}
+.btn.ghost:hover{background:var(--s2);color:var(--text)}
+.btn.icon{width:var(--h1);padding:0}
+.btn:disabled{opacity:.35;cursor:default;pointer-events:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+kbd{font-size:10.5px;line-height:16px;color:var(--text2);border:1px solid var(--line2);border-radius:4px;padding:0 4px;min-width:18px;text-align:center;display:inline-block}
+input[type=text],input[type=password],input[type=number],select{height:var(--h1);background:var(--bg);border:1px solid var(--line);border-radius:var(--r1);padding:0 8px}
+input::placeholder{color:var(--text3)}
+input[type=number]{width:64px}
+
+/* segmented control */
+.seg{display:inline-flex;height:var(--h1);border:1px solid var(--line);border-radius:var(--r1);overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:transparent;color:var(--text2);padding:0 9px;cursor:pointer;font-size:12px;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button:hover{color:var(--text);background:var(--s2)}
+.seg button.on{background:var(--s3);color:var(--text)}
+
+/* ---------- layout ---------- */
+#app{display:grid;grid-template-columns:232px minmax(0,1fr) 320px;grid-template-rows:48px minmax(0,1fr);height:100vh}
+header{grid-column:1/-1;display:flex;align-items:center;gap:20px;padding:0 10px 0 16px;border-bottom:1px solid var(--line);background:var(--s1)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:14px;letter-spacing:-.01em;white-space:nowrap}
+.brand i{width:10px;height:10px;border-radius:2px;background:var(--accent);display:block}
+#hud{display:flex;align-items:center;gap:22px;min-width:0;flex:1;overflow:hidden}
+#hud .fname{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px}
+.stat{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}
+.stat span{font-size:11px;color:var(--text3)}
+.stat b{font:500 12px var(--mono);color:var(--text)}
+.stat b.work{color:var(--accent-hi)}
+.hdr-r{display:flex;align-items:center;gap:4px}
+#busy{font:12px var(--mono);color:var(--accent-hi);margin-right:6px;white-space:nowrap}
+
+/* videos */
+#side{border-right:1px solid var(--line);background:var(--s1);display:flex;flex-direction:column;min-height:0}
+.side-top{padding:12px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line)}
+.side-top .btn{width:100%}
+.side-top input{width:100%;font-size:12px}
+.side-h{display:flex;align-items:center;justify-content:space-between;padding:10px 6px 4px 14px;font-size:12px;color:var(--text3)}
+.side-h .btn{height:24px;font-size:12px;padding:0 8px}
+#vids{overflow:auto;padding:2px 6px 12px}
+.vid{position:relative;padding:8px 10px 8px 12px;border-radius:var(--r1);cursor:pointer;margin-bottom:1px}
+.vid:hover{background:var(--s2)}
+.vid.on{background:var(--s3)}
+.vid.on::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:2px;border-radius:2px;background:var(--accent)}
+.vid .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:22px;font-weight:500}
+.vid.idle .n{color:var(--text2);font-weight:400}
+.vid .s{color:var(--text3);font:11px var(--mono);margin-top:2px;display:flex;justify-content:space-between;gap:6px}
+.vid .x{position:absolute;right:4px;top:6px;width:24px;height:24px;opacity:0}
+.vid:hover .x{opacity:1}
+.vid .x svg{pointer-events:none}
+.bar{height:2px;background:var(--s4);border-radius:2px;margin-top:7px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .3s var(--ease)}
+.empty-side{color:var(--text3);padding:8px 10px;line-height:1.5}
+
+/* main */
+#main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg);container:main/inline-size}
+#stage{flex:1;min-height:0;background:var(--bg0);position:relative;display:flex;align-items:center;justify-content:center}
+#stage>video{max-width:100%;max-height:100%;display:block}
+#overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--text2);text-align:center;padding:24px;line-height:1.55}
+#overlay .big{font-size:20px;font-weight:600;letter-spacing:-.015em;color:var(--text)}
+#overlay .bar{width:280px}
+#overlay .fine{font-size:12px;color:var(--text3);max-width:420px}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#pipBox{position:absolute;right:16px;bottom:16px;width:clamp(180px,24%,320px);aspect-ratio:16/9;background:#000;border:1px solid var(--accent);border-radius:var(--r2);overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.55);display:none;pointer-events:none}
+#pipBox.on{display:block}
+#pipBox img,#pipBox video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#pipBox video{opacity:0}
+#pipBox video.ready{opacity:1}
+#pipLbl{position:absolute;left:0;right:0;bottom:0;padding:14px 9px 6px;background:linear-gradient(transparent,rgba(0,0,0,.85));font:11px var(--mono);color:#fff}
+#pipLbl b{color:var(--accent-hi);font-weight:600}
+
+/* transport + keys */
+#controls{background:var(--s1);border-top:1px solid var(--line);padding:10px 14px 12px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#controls .row{flex-wrap:nowrap}
+#controls .row:last-child{align-items:stretch}
+#controls .keys{flex-wrap:nowrap}
+.seg .sm{display:none}
+#controls .inout{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.push{margin-left:auto}
+.sep{width:1px;height:20px;background:var(--line);margin:0 6px}
+#time{display:flex;align-items:baseline;gap:8px;min-width:150px;margin-right:8px}
+#time .tc{font:500 24px/1 var(--mono);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#time .sub{font:11px var(--mono);color:var(--text3)}
+#bPlay{width:36px;height:36px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin:0 2px;transition:background .12s var(--ease),transform .08s}
+#bPlay:hover{background:var(--accent-hi)}
+#bPlay:active{transform:scale(.96)}
+#bPlay svg{width:15px;height:15px}
+.inout{font:12px var(--mono);color:var(--text2);margin-left:4px}
+.inout b{color:var(--text);font-weight:500}
+.keys{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
+#lenBtns{display:contents}
+.pad{position:relative;width:80px;height:58px;border-radius:var(--r2);border:1px solid var(--line);background:var(--s2);color:var(--text);cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:7px 9px 7px;text-align:left;transition:background .12s var(--ease),border-color .12s var(--ease),transform .06s}
+.pad:hover{background:var(--s3);border-color:var(--line2)}
+.pad:active{transform:translateY(1px);background:var(--s4)}
+.pad.hit{border-color:var(--accent)}
+.pad:disabled{opacity:.35;cursor:default}
+.pad .pk{font:600 17px/1 var(--mono)}
+.pad .pl{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text2);white-space:nowrap}
+.pad .pl svg{width:13px;height:13px}
+.pad.aud .pk{color:var(--audio)}
+.pad.wide{width:96px}
+.padc{display:flex;align-items:stretch;border-radius:var(--r2)}
+.padc .pad{border-top-right-radius:0;border-bottom-right-radius:0}
+.padc input{width:44px;height:58px;border-radius:0 var(--r2) var(--r2) 0;border-left:0;text-align:center;padding:0;background:var(--bg);font-size:13px}
+.opts{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;margin-left:auto;height:58px}
+.opts .seg{height:27px}
+.opt{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--text3)}
+
+/* timeline */
+#tlwrap{position:relative;background:var(--bg0);border-top:1px solid var(--line);user-select:none}
+#tl{display:block;width:100%;height:152px;cursor:crosshair}
+#tip{position:absolute;bottom:158px;transform:translateX(-50%);pointer-events:none;display:none;background:var(--s2);border:1px solid var(--line2);border-radius:var(--r2);padding:4px;text-align:center;font:11px var(--mono);color:var(--text2);z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#tip img{display:block;width:192px;border-radius:4px;margin-bottom:3px;background:#000}
+#tlbar{display:flex;align-items:center;gap:4px;padding:5px 10px;border-top:1px solid var(--line);background:var(--s1);color:var(--text3);font-size:11px}
+#tlbar .btn{height:24px}
+#tlbar .btn.icon{width:24px}
+#zoomLbl{font-family:var(--mono);margin-left:4px}
+.legend{display:flex;gap:14px;margin-left:auto}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:6px;border-radius:2px;display:inline-block}
+
+/* grabs */
+#bin{border-left:1px solid var(--line);background:var(--s1);display:flex;flex-direction:column;min-height:0}
+.ptabs{display:flex;align-items:center;gap:20px;padding:0 14px;border-bottom:1px solid var(--line);flex:none}
+.ptabs button{background:none;border:0;padding:14px 0 11px;font-size:13px;font-weight:600;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;letter-spacing:-.005em}
+.ptabs button:hover{color:var(--text)}
+.ptabs button.on{color:var(--text);border-bottom-color:var(--accent)}
+.ptabs em{font:normal 11px var(--mono);color:var(--text3);margin-left:6px}
+.ptabs .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:6px;vertical-align:2px}
+.pane{display:none;flex:1;min-height:0;flex-direction:column}
+.pane.on{display:flex}
+#binh{padding:4px 12px 0;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line)}
+#binh .t{display:flex;align-items:center;justify-content:space-between}
+#binh .t .btn{margin-bottom:4px}
+#autoRow{padding-bottom:10px}
+.tabs{display:flex;gap:16px;font-size:12px}
+.tabs button{background:none;border:0;padding:6px 0 9px;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button:hover{color:var(--text)}
+.tabs button.on{color:var(--text);border-bottom-color:var(--accent)}
+.tabs button em{font:normal 11px var(--mono);color:var(--text3);margin-left:4px}
+#autoRow .btn{width:100%}
+/* search */
+.sh{padding:12px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line);flex:none}
+.sbox{display:flex;align-items:center;gap:8px;height:34px;padding:0 8px 0 10px;border:1px solid var(--line2);border-radius:var(--r1);background:var(--bg);color:var(--text3)}
+.sbox:focus-within{border-color:var(--accent);color:var(--text2)}
+.sbox input{flex:1;min-width:0;border:0;background:transparent;outline:none;height:100%;padding:0;font-size:13px;color:var(--text)}
+.sbox input::-webkit-search-cancel-button{filter:invert(.6)}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.srow .btn{padding:0 8px}
+.ptabs #bIndex{margin-left:auto;height:26px;padding:0 8px;font-size:12px;font-weight:500;color:var(--text2);border:1px solid transparent;border-radius:var(--r1);position:relative}
+.ptabs #bIndex:hover{color:var(--text);background:var(--s2)}
+.ptabs #bIndex.part::after{content:"";position:absolute;top:4px;right:2px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+#results .morel{padding:8px 12px 14px}
+#results .morel .btn{width:100%;justify-content:center;color:var(--text3)}
+#results .loose .res{opacity:.72}
+.empty .ixd{margin-top:10px;color:var(--text3);font-size:11.5px}
+#ixbox:empty{display:none}
+#ixbox{padding:12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--text2);line-height:1.5;flex:none}
+#ixbox b{color:var(--text);font-weight:600;font-size:13px}
+#ixbox .bar{margin-top:0}
+#ixbox .rowb{display:flex;gap:6px;align-items:center}
+#results{flex:1;overflow:auto;padding:4px 6px 12px}
+.rsec{font-size:11px;font-weight:600;color:var(--text3);padding:12px 8px 4px;display:flex;justify-content:space-between}
+.rsec em{font:normal 11px var(--mono)}
+.res{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;align-items:center;padding:6px;border-radius:var(--r1);cursor:pointer}
+.res:hover{background:var(--s2)}
+.res.on{background:var(--s3)}
+.res.look{grid-template-columns:112px minmax(0,1fr)}
+.res.look .th{width:112px;height:63px}
+.res.look .a{font-size:13px;font-weight:500}
+.res.look .meter{width:56px}
+.nav .res.on{box-shadow:inset 2px 0 0 var(--accent)}
+.res .th{width:72px;height:41px;border-radius:4px;background:#000 center/cover no-repeat;box-shadow:inset 0 0 0 1px var(--line)}
+.res .th.face{width:41px;margin-left:15px}
+.res .a{font-size:12.5px;line-height:1.4;color:var(--text);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.res .a mark{background:none;color:var(--accent-hi);font-weight:600}
+.res .b{font:11px var(--mono);color:var(--text3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:8px;align-items:center}
+.res .meter{width:36px;height:3px;border-radius:2px;background:var(--s4);overflow:hidden;flex:none}
+.res .meter i{display:block;height:100%;background:var(--text2)}
+.empty{color:var(--text2);padding:18px 10px;line-height:1.6;font-size:12.5px}
+.empty .fine{color:var(--text3);font-size:12px;margin-top:10px}
+/* people + film */
+#panePeople{overflow:auto}
+#film{padding:12px;border-bottom:1px solid var(--line)}
+#film:empty{display:none}
+.filmc{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px}
+.filmc img{width:64px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--line)}
+.filmc .t{font-weight:600;font-size:13.5px;letter-spacing:-.01em}
+.filmc .m{font:11px var(--mono);color:var(--text3);margin-top:2px}
+.filmc .o{font-size:12px;color:var(--text2);margin-top:6px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.filmc .acts{display:flex;gap:4px;margin:8px 0 0 -8px;flex-wrap:wrap}
+.filmc .acts .btn{height:24px;font-size:12px;padding:0 8px}
+.lead{font-size:12px;color:var(--text2);line-height:1.5}
+.credit{font-size:10.5px;color:var(--text3);margin-top:10px;line-height:1.4}
+.tfind{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.tfind .row{flex-wrap:nowrap}
+.tfind input{flex:1;min-width:0}
+.tres{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:center;padding:5px;border-radius:var(--r1);cursor:pointer;font-size:12px}
+.tres:hover{background:var(--s2)}
+.tres img,.tres .ph{width:34px;height:51px;border-radius:3px;object-fit:cover;background:var(--s3)}
+.tres .m{font:11px var(--mono);color:var(--text3)}
+#people{padding:4px 12px 16px}
+/* keywords */
+#kw{padding:4px 12px 16px;border-top:1px solid var(--line)}
+#kw:empty{display:none}
+.kwg{margin-top:8px}
+.kwg>span{display:block;font-size:11px;color:var(--text3);margin-bottom:5px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border-radius:var(--r1);border:1px solid var(--line);background:var(--s2);color:var(--text);font-size:12px;cursor:pointer;max-width:100%}
+.chip.more{color:var(--text3);background:transparent}
+.chip:hover{border-color:var(--line2);background:var(--s3)}
+.chip>b{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip em{font:normal 10.5px var(--mono);color:var(--text3)}
+.chip.name>b{font-weight:500}
+.chip.mine{border-color:rgba(255,92,31,.45)}
+.chip .x{display:none;width:14px;height:14px;margin-right:-4px;border-radius:3px;align-items:center;justify-content:center;color:var(--text3)}
+.chip .x svg{width:11px;height:11px;pointer-events:none}
+.chip:hover .x{display:inline-flex}
+.chip .x:hover{color:var(--text);background:var(--s4)}
+.kwadd{display:flex;gap:6px;margin-top:6px}
+.kwadd input{flex:1;min-width:0;height:26px;font-size:12px}
+.kwnote{font-size:11.5px;color:var(--text3);margin-top:6px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px;margin-top:6px}
+.pp{display:flex;flex-direction:column;gap:5px;cursor:pointer;border-radius:var(--r2);padding:6px;margin:-6px}
+.pp:hover{background:var(--s2)}
+.pp.on{background:var(--s3)}
+.pp img{width:100%;aspect-ratio:1;border-radius:var(--r1);object-fit:cover;background:#000;box-shadow:inset 0 0 0 1px var(--line)}
+.pp .nm{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp .nm.un{color:var(--text3);font-weight:400}
+.pp .ch{font-size:11px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-4px}
+.pp .sec{font:10.5px var(--mono);color:var(--text3);margin-top:-4px}
+.btn.wide{width:100%;color:var(--text3);margin-top:8px}
+.pp input{width:100%;height:24px;font-size:12px;padding:0 6px}
+.pdetail{margin-top:14px;border-top:1px solid var(--line);padding-top:8px}
+.pdetail .res{grid-template-columns:72px minmax(0,1fr)}
+/* index dialog */
+#ixM{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:40}
+#ixM.on{display:flex}
+#ixM .box{width:440px;background:var(--s2);border:1px solid var(--line2);border-radius:var(--r3);padding:18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+#ixM h2{font-size:15px;font-weight:600;margin:0 0 6px;letter-spacing:-.01em}
+#ixM .lede{color:var(--text2);font-size:12.5px;line-height:1.5;margin:0 0 12px}
+#ixM .fine{color:var(--text3);font-size:11.5px;line-height:1.5;margin:12px 0 0}
+#ixM .btns{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.ixo{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}
+.ixo:first-child{border-top:0}
+.ixo input{accent-color:var(--accent);width:15px;height:15px;margin:2px 0 0}
+.ixo b{font-size:13px;font-weight:500}
+.ixo span{display:block;color:var(--text3);font-size:12px;line-height:1.45;margin-top:1px}
+.ixo.dis{opacity:.45;cursor:default}
+#grabs{flex:1;overflow:auto;padding:6px}
+.card{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;align-items:center;padding:6px;border-radius:var(--r1);cursor:pointer;position:relative}
+.card:hover{background:var(--s2)}
+.card .th{width:72px;height:41px;border-radius:4px;background:#000 center/cover no-repeat;position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.card .th .k{position:absolute;left:3px;bottom:3px;width:16px;height:16px;border-radius:3px;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;color:#fff}
+.card .th .k svg{width:11px;height:11px}
+.card .th .k.aud{color:var(--audio)}
+.card .meta{min-width:0}
+.card .meta .a{font-size:13px;font-weight:500;display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.card .meta .a .tag{font:11px var(--mono);color:var(--text3);font-weight:400;overflow:hidden;text-overflow:ellipsis}
+.card .meta .b{color:var(--text2);font:11px var(--mono);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .meta .c{color:var(--text3);font-size:11px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .acts{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;gap:2px;background:var(--s2);border-radius:var(--r1);padding:2px;opacity:0;transition:opacity .12s}
+.card:hover .acts,.card .acts.on{opacity:1}
+.card .acts .btn{width:26px;height:26px}
+.card .acts .btn svg{pointer-events:none;width:14px;height:14px}
+.card .acts .btn.play{color:var(--audio)}
+.badge{font:10px var(--mono);padding:0 5px;border-radius:3px;border:1px solid var(--line2);color:var(--text2)}
+.st-err{color:var(--danger)}
+.spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.2);border-top-color:var(--accent);border-radius:50%;animation:sp 1s linear infinite;position:absolute;left:29px;top:13px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.binempty{color:var(--text2);padding:18px 10px;line-height:1.65}
+.binempty .fine{color:var(--text3);font-size:12px;margin-top:14px;word-break:break-all}
+
+/* floating things get the only shadows */
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(14px);background:var(--s3);border:1px solid var(--line2);padding:8px 14px;border-radius:var(--r2);opacity:0;transition:opacity .18s var(--ease),transform .18s var(--ease);pointer-events:none;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:12px}
+#toast.on{opacity:1;transform:translateX(-50%)}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:384px;background:var(--s1);border-left:1px solid var(--line2);transform:translateX(100%);z-index:20;display:flex;flex-direction:column;visibility:hidden;transition:transform .22s var(--ease),visibility 0s .22s}
+#drawer.on{transform:none;visibility:visible;transition:transform .22s var(--ease);box-shadow:-24px 0 48px rgba(0,0,0,.45)}
+#drawer .dh{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+#drawer .dh b{font-size:14px;font-weight:600}
+#drawer .db{overflow-y:auto;overflow-x:hidden;padding:2px 16px 24px}
+#drawer select{max-width:100%}
+#drawer .f>div>select,#drawer input[type=text],#drawer input[type=password]{width:100%}
+.hb{margin-top:8px}
+.hb .btn{color:var(--text)}
+fieldset{border:0;border-top:1px solid var(--line);padding:6px 0 8px;margin:0;min-width:0}
+fieldset:first-child{border-top:0}
+legend{float:left;width:100%;margin:14px 0 4px;padding:0;font-size:12px;font-weight:600;color:var(--text)}
+legend+*{clear:both}
+.f{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:8px;margin:9px 0}
+.f label{color:var(--text2);font-size:12px}
+.f .help{grid-column:2;color:var(--text3);font-size:11.5px;margin-top:-3px;line-height:1.45}
+.note{color:var(--text3);font-size:11.5px;line-height:1.5;margin:8px 0 6px}
+.stor{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;min-height:var(--h1)}
+.asknote{color:var(--text2);margin-top:6px;font-size:12px}
+.f input[type=range]{width:100%;accent-color:var(--accent)}
+.inl{display:flex;gap:6px;align-items:center}
+.chk{display:flex;align-items:center;gap:8px;color:var(--text);font-size:12px}
+.chk input{accent-color:var(--accent);width:14px;height:14px}
+#help,#askM{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:40}
+#help.on,#askM.on{display:flex}
+#help .box,#askM .box{background:var(--s2);border:1px solid var(--line2);border-radius:var(--r3);padding:18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+#help .box{width:500px}
+#help h2{font-size:15px;font-weight:600;margin:0 0 10px;letter-spacing:-.01em}
+#help table{width:100%;border-collapse:collapse;font-size:12px}
+#help td{padding:6px 0;border-bottom:1px solid var(--line);color:var(--text2)}
+#help td:first-child{width:168px;white-space:nowrap}
+#askM .box{width:380px;line-height:1.55}
+#askM .btns{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.primary:hover{background:var(--accent-hi);border-color:var(--accent-hi)}
+/* the controls condense instead of wrapping as the window narrows */
+@container main (max-width:880px){
+  .pad{width:66px;padding:7px 8px}.pad.wide{width:78px}.pad .pl svg{display:none}
+  #bIn kbd,#bOut kbd{display:none}
+  .inout .dur,.opt>span{display:none}
+  .opts .seg .lg{display:none}.opts .seg .sm{display:inline}
+  #speed button{padding:0 7px}
+}
+@container main (max-width:720px){
+  #speed{display:none}
+  .pad{width:58px}.pad.wide{width:70px}.padc input{width:38px}
+  .opts .seg button{padding:0 7px}
+  #time .tc{font-size:21px}
+}
+#controls .row>*{flex:none}
+#main.nov #controls,#main.nov #tlbar{opacity:.38;pointer-events:none}
+#controls .row>.inout{flex:0 1 auto}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:0s!important}}
+@media (max-width:1180px){#app{grid-template-columns:200px minmax(0,1fr) 280px}.stat.opt-hide{display:none}}
+#app.noside{grid-template-columns:0 minmax(0,1fr) 320px}
+@media (max-width:1180px){#app.noside{grid-template-columns:0 minmax(0,1fr) 280px}}
+#app.noside #side{visibility:hidden;overflow:hidden;border:0;min-width:0}
+.brand #btnSide{margin:0 2px 0 -8px;color:var(--text3)}
+.brand #btnSide:hover{color:var(--text)}
+#app.noside .brand #btnSide{color:var(--accent-hi)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand"><button class="btn ghost icon" id="btnSide" title="Hide the video list (B)" aria-label="Show or hide the video list" aria-pressed="true">%%sidebar%%</button><i></i>Reelmatic</div>
+    <div id="hud"></div>
+    <div class="hdr-r">
+      <span id="busy"></span>
+      <button class="btn ghost icon" id="btnHelp" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">%%help%%</button>
+      <button class="btn ghost" id="btnSettings">%%sliders%%Settings</button>
+      <button class="btn ghost icon" id="btnQuit" title="Quit Reelmatic" aria-label="Quit">%%power%%</button>
+    </div>
+  </header>
+
+  <aside id="side">
+    <div class="side-top">
+      <button class="btn" id="btnOpen">%%plus%%Open video…</button>
+      <input type="text" id="pathIn" placeholder="or paste a path, then Enter" aria-label="Video file or folder path">
+    </div>
+    <div class="side-h"><span>Videos</span><button class="btn ghost" id="bClearList" title="Remove every video from this list (your grabs and the videos themselves are kept)">Clear list</button></div>
+    <div id="vids"></div>
+  </aside>
+
+  <section id="main" class="nov">
+    <div id="stage">
+      <video id="v" preload="auto" playsinline></video>
+      <div id="pipBox" title="Where the clip would end (P to hide)"><img id="pipThumb" alt=""><video id="pip" muted playsinline preload="auto"></video><div id="pipLbl"></div></div>
+      <div id="flash"></div>
+      <div id="overlay"><div class="big">Open a video to start</div><div>Use <b>Open video…</b>, paste a path, or right-click a video in Finder → <b>Open With → Reelmatic</b>.</div></div>
+    </div>
+
+    <div id="controls">
+      <div class="row">
+        <div id="time"><span class="tc">0:00.00</span><span class="sub">/ 0:00</span></div>
+        <button class="btn ghost icon" id="bPrevShot" title="Previous cut (↑)" aria-label="Previous cut">%%skipBack%%</button>
+        <button class="btn ghost icon" id="bBackF" title="Back one frame (←)" aria-label="Back one frame">%%stepBack%%</button>
+        <button id="bPlay" title="Play / pause (Space)" aria-label="Play">%%play%%</button>
+        <button class="btn ghost icon" id="bFwdF" title="Forward one frame (→)" aria-label="Forward one frame">%%stepFwd%%</button>
+        <button class="btn ghost icon" id="bNextShot" title="Next cut (↓)" aria-label="Next cut">%%skipFwd%%</button>
+        <div class="seg" id="speed" style="margin-left:6px" aria-label="Speed"><button data-r="0.25">¼×</button><button data-r="0.5">½×</button><button data-r="1" class="on">1×</button><button data-r="2">2×</button></div>
+        <div class="sep"></div>
+        <button class="btn" id="bIn" title="Set in point">In <kbd>I</kbd></button>
+        <button class="btn" id="bOut" title="Set out point">Out <kbd>O</kbd></button>
+        <span class="inout" id="inout"></span>
+        <button class="btn ghost icon" id="bClear" title="Clear in/out" aria-label="Clear in and out">%%x%%</button>
+      </div>
+      <div class="row">
+        <div class="keys">
+          <button class="pad" id="bStill" title="Grab a full-resolution still"><span class="pk">S</span><span class="pl">%%camera%%still</span></button>
+          <span id="lenBtns"></span>
+          <div class="padc"><button class="pad" id="bCustom" title="Grab a clip of the length in the box"><span class="pk">C</span><span class="pl">%%film%%<span id="customLbl">3s</span> clip</span></button><input type="number" id="customLen" min="0.5" step="0.5" value="3" title="Custom clip length (seconds)" aria-label="Custom clip length in seconds"></div>
+          <button class="pad wide" id="bInOut" disabled title="Grab a clip from your in point to your out point"><span class="pk">X</span><span class="pl">%%film%%in → out</span></button>
+          <button class="pad aud" id="bAudio" title="Grab just the sound: your in→out range if set, otherwise the length shown in the corner preview. Shift + Q/W/E/C/X grabs the audio of those too."><span class="pk">A</span><span class="pl">%%wave%%audio</span></button>
+        </div>
+        <div class="opts">
+          <div class="opt"><span>Clip runs</span><div class="seg" id="anchor" title="Where a clip sits relative to the playhead"><button data-a="end" title="Back: the last N seconds — grab what just happened"><span class="lg">← back</span><span class="sm">←</span></button><button data-a="center" title="Around: the playhead in the middle"><span class="lg">around</span><span class="sm">↔</span></button><button data-a="start" title="Forward: start at the playhead"><span class="lg">forward →</span><span class="sm">→</span></button></div></div>
+          <div class="opt"><span>Format</span><div class="seg" id="modeSeg" title="Clip format (more in Settings)"><button data-m="visuals" title="Silent, one size, loop-ready">Visuals</button><button data-m="edit" title="Source quality, with sound">Edit</button></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tlwrap">
+      <canvas id="tl"></canvas>
+      <div id="tip"><img id="tipImg" alt=""><span id="tipT"></span></div>
+    </div>
+    <div id="tlbar">
+      <button class="btn ghost icon" id="zOut" title="Zoom out ([)" aria-label="Zoom out">%%minus%%</button>
+      <button class="btn ghost icon" id="zIn" title="Zoom in (])" aria-label="Zoom in">%%plus%%</button>
+      <button class="btn ghost" id="zFit" title="Show whole video (\)">Fit</button>
+      <span id="zoomLbl"></span>
+      <span style="margin-left:10px">Drag to scrub · scroll to zoom · shift-scroll to pan</span>
+      <div class="legend">
+        <span id="lgAuto"><i style="background:transparent;box-shadow:inset 0 0 0 1px var(--text2)"></i>suggested</span>
+        <span id="lgHit" hidden><i style="background:var(--accent);height:4px"></i>match</span>
+        <span><i style="background:#d4d4d8;width:7px;height:7px;border-radius:1px;transform:rotate(45deg)"></i>still</span>
+        <span><i style="background:#d4d4d8;height:4px"></i>clip</span>
+        <span><i style="background:var(--audio);height:4px"></i>audio</span>
+      </div>
+    </div>
+  </section>
+
+  <aside id="bin">
+    <nav class="ptabs" id="ptabs" aria-label="Panels"><button data-p="grabs" class="on">Grabs<em id="gcount"></em></button><button data-p="search">Search</button><button data-p="people">Film</button><button class="btn ghost" id="bIndex" hidden>Index…</button></nav>
+    <section class="pane on" id="paneGrabs">
+      <div id="binh">
+        <div class="t"><div class="tabs" id="binTabs"></div><button class="btn ghost" id="bFolder" title="Open this video's folder in Finder">%%folder%%Folder</button></div>
+        <div class="row" id="autoRow"><button class="btn" id="bAuto" title="Grab every suggestion with your current settings">Grab all suggestions</button></div>
+      </div>
+      <div id="grabs"></div>
+    </section>
+    <section class="pane" id="paneSearch">
+      <div class="sh">
+        <label class="sbox">%%search%%<input type="search" id="q" placeholder="What's on screen, said, or who…" autocomplete="off" spellcheck="false" aria-label="Search"><kbd>/</kbd></label>
+        <div class="srow"><div class="seg" id="scope"><button data-s="video" class="on">This video</button><button data-s="all">All videos</button></div><button class="btn ghost" id="bSimilar" title="Find shots that look like the current frame (F)">%%similar%%Like this frame</button></div>
+      </div>
+      <div id="ixbox"></div>
+      <div id="results"></div>
+    </section>
+    <section class="pane" id="panePeople">
+      <div id="film"></div>
+      <div id="people"></div>
+      <div id="kw"></div>
+    </section>
+  </aside>
+</div>
+
+<div id="drawer" role="dialog" aria-label="Settings">
+  <div class="dh"><b>Settings</b><button class="btn" id="btnClose">Done</button></div>
+  <div class="db" id="sform"></div>
+</div>
+
+<div id="help" role="dialog" aria-label="Keyboard shortcuts"><div class="box">
+  <h2>Keyboard</h2>
+  <table>
+    <tr><td><kbd>Space</kbd></td><td>Play / pause</td></tr>
+    <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>One frame (hold Shift: 1 s, Alt: 5 s)</td></tr>
+    <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Previous / next cut</td></tr>
+    <tr><td><kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd></td><td>Back 5 s · pause · play (L again = faster)</td></tr>
+    <tr><td><kbd>S</kbd></td><td>Grab a still</td></tr>
+    <tr><td><kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd></td><td>Grab a clip of your 1st / 2nd / 3rd length</td></tr>
+    <tr><td><kbd>C</kbd></td><td>Grab a clip of the custom length</td></tr>
+    <tr><td><kbd>A</kbd></td><td>Grab audio — in→out if set, otherwise the previewed length</td></tr>
+    <tr><td><kbd>⇧</kbd> + <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>C</kbd> <kbd>X</kbd></td><td>Grab just the audio of that clip</td></tr>
+    <tr><td><kbd>I</kbd> <kbd>O</kbd> <kbd>X</kbd></td><td>Set in · set out · grab in→out</td></tr>
+    <tr><td><kbd>P</kbd></td><td>Show / hide the end-of-clip preview (hover a key to preview its length)</td></tr>
+    <tr><td><kbd>[</kbd> <kbd>]</kbd> <kbd>\</kbd></td><td>Zoom timeline out · in · fit</td></tr>
+    <tr><td><kbd>B</kbd></td><td>Hide / show the video list</td></tr>
+    <tr><td><kbd>/</kbd></td><td>Search — what's on screen, said, or who</td></tr>
+    <tr><td><kbd>F</kbd></td><td>Find shots that look like the current frame</td></tr>
+    <tr><td><kbd>↑</kbd> <kbd>↓</kbd> (after clicking a result)</td><td>Step through search results or a person's appearances · <kbd>Esc</kbd> or a click on the picture gives the arrows back to cuts</td></tr>
+  </table>
+  <div style="margin-top:16px;text-align:right"><button class="btn" id="helpClose">Close</button></div>
+</div></div>
+
+<div id="toast" role="status"></div>
+<div id="ixM" role="dialog" aria-label="Index this video"><div class="box">
+  <h2>Make this video searchable</h2>
+  <p class="lede">Choose what to look for. It runs on your Mac in the background — keep working while it goes. Results are saved, so it only runs once per video.</p>
+  <div id="ixOpts"></div>
+  <p class="fine" id="ixFirst"></p>
+  <div class="btns"><button class="btn" id="ixNo">Cancel</button><button class="btn primary" id="ixGo">Start</button></div>
+</div></div>
+<div id="askM" role="dialog"><div class="box"><div id="askMsg"></div><div class="btns"><button class="btn" id="askNo">Cancel</button><button class="btn primary" id="askYes">OK</button></div></div></div>
+
